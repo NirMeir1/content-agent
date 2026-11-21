@@ -11,3 +11,9 @@ playwright-report/
 .playwright-mcp/
 *.tsbuildinfo
 output/
+
+# Desktop build output
+.desktop-build/
+.desktop-cache/
+.proxy-build/
+release/

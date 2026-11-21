@@ -70,10 +70,13 @@ export function ProfileScreen({ s, send }: { s: State; send: Send }) {
   const [p, setP] = useState<Profile>(structuredClone(s.profile));
   const [step, setStep] = useState(s.profile.step);
   const [rule, setRule] = useState("");
+  const [saved, setSaved] = useState(false);
   async function save(next = step) {
+    setSaved(false);
     if (await send({ action: "profile", profile: { ...p, step: next } })) {
       setStep(next);
       setP({ ...p, step: next });
+      setSaved(true);
     }
   }
   return (
@@ -95,6 +98,7 @@ export function ProfileScreen({ s, send }: { s: State; send: Send }) {
       </div>
       <form
         className="panel stack"
+        onChange={() => setSaved(false)}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -266,6 +270,9 @@ export function ProfileScreen({ s, send }: { s: State; send: Send }) {
               שמירה והמשך ←
             </button>
           )}
+          <span className="muted" role="status">
+            {saved ? "נשמר ✓" : ""}
+          </span>
         </div>
       </form>
       <section className="panel stack">
