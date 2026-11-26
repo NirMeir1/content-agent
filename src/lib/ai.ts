@@ -63,6 +63,10 @@ async function generate<T>(
     if (!response.output_parsed) throw new Error("לא התקבלה תשובה מובנית");
     return schema.parse(response.output_parsed);
   } catch (error) {
+    if (error instanceof OpenAI.APIConnectionError)
+      throw new Error(
+        "לא ניתן להתחבר לשירות היצירה. בדקו את החיבור לאינטרנט ונסו שוב.",
+      );
     if (error instanceof OpenAI.APIError) {
       throw new Error(
         error.status === 401

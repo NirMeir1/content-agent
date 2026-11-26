@@ -24,6 +24,7 @@ export function Planner({
   const [goal, setGoal] = useState(s.profile.goal);
   const [frequency, setFrequency] = useState(s.profile.frequency);
   const [list, setList] = useState(false);
+  const [creatingDraftId, setCreatingDraftId] = useState<string | null>(null);
   const [planSelection, setPlanSelection] = useState("latest");
   const [edit, setEdit] = useState<Idea | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -118,8 +119,17 @@ export function Planner({
           ) : d ? (
             <button onClick={() => openDraft(d.id)}>פתיחת טיוטה</button>
           ) : (
-            <button onClick={() => void send({ action: "draft", id: i.id })}>
-              יצירת טיוטה
+            <button
+              onClick={async () => {
+                setCreatingDraftId(i.id);
+                try {
+                  await send({ action: "draft", id: i.id });
+                } finally {
+                  setCreatingDraftId(null);
+                }
+              }}
+            >
+              {creatingDraftId === i.id ? "יוצרים טיוטה…" : "יצירת טיוטה"}
             </button>
           )}
         </div>

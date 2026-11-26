@@ -200,6 +200,31 @@ describe("contracts and grounded generation", () => {
     const d = await createDraft(s, s.ideas[0]);
     expect(d.source).toBe("demo");
   });
+  it("reports a provider connection failure and leaves the approved idea ready to retry", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "test-only-key");
+    vi.stubEnv("DAILY_GENERATION_LIMIT", "1000000");
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new TypeError("fetch failed"));
+    const s = seededState();
+    const idea = s.ideas.find((i) => i.status === "proposed")!;
+    idea.status = "accepted";
+    try {
+      await expect(
+        applyAction(s, {
+          action: "draft",
+          workspace: "demo",
+          revision: 0,
+          id: idea.id,
+        }),
+      ).rejects.toThrow("לא ניתן להתחבר לשירות היצירה");
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(idea.status).toBe("accepted");
+      expect(s.drafts.some((d) => d.ideaId === idea.id)).toBe(false);
+    } finally {
+      fetch.mockRestore();
+    }
+  });
   it("demo obeys concrete shortness preference and never claims model learning", () => {
     const s = seededState();
     const normal = demoDraft(s.profile, s.ideas[0]);

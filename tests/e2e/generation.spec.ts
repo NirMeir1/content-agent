@@ -60,21 +60,39 @@ test("blank onboarding, planning, explicit drafting and revisions work without a
     path: `output/qa/${testInfo.project.name}-plan.png`,
     fullPage: true,
   });
-  await page
-    .locator(".idea-card")
-    .first()
-    .getByRole("button", { name: "אישור רעיון", exact: true })
-    .click();
-  await page
-    .locator(".idea-card")
-    .first()
-    .getByRole("button", { name: "יצירת טיוטה", exact: true })
-    .click();
-  await page
-    .locator(".idea-card")
-    .first()
-    .getByRole("button", { name: "פתיחת טיוטה", exact: true })
-    .click();
+  const idea = page.locator(".idea-card").first();
+  await idea.getByRole("button", { name: "אישור רעיון", exact: true }).click();
+  const createDraft = idea.getByRole("button", {
+    name: "יצירת טיוטה",
+    exact: true,
+  });
+  await expect(createDraft).toBeEnabled();
+  const connectionError = "לא ניתן להתחבר לשירות היצירה";
+  const failureReady = Promise.withResolvers<void>();
+  await page.route(
+    "**/api/workspace",
+    async (route) => {
+      await failureReady.promise;
+      await route.fulfill({ status: 400, json: { error: connectionError } });
+    },
+    { times: 1 },
+  );
+  try {
+    await createDraft.click();
+    await expect(
+      idea.getByRole("button", { name: "יוצרים טיוטה…", exact: true }),
+    ).toBeDisabled();
+  } finally {
+    failureReady.resolve();
+  }
+  await expect(
+    page.getByRole("alert").filter({ hasText: connectionError }),
+  ).toBeInViewport();
+  await expect(createDraft).toBeEnabled();
+  await createDraft.click();
+  await expect(
+    page.getByRole("heading", { name: "סטודיו לטיוטה", exact: true }),
+  ).toBeVisible();
   const initial = await page
     .getByLabel("כיתוב הפוסט", { exact: true })
     .inputValue();

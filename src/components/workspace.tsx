@@ -74,7 +74,12 @@ export function Workspace() {
         if (result.state) setData(result);
         throw new Error(result.error);
       }
-      setData(result);
+      const saved: NonNullable<typeof data> = result;
+      setData(saved);
+      if (action.action === "draft" && "id" in action) {
+        const draft = saved.state.drafts.find((d) => d.ideaId === action.id);
+        if (draft) openDraft(draft.id);
+      }
       setNotice(
         ["plan", "draft", "revision", "alternative"].includes(
           String(action.action),
@@ -85,6 +90,7 @@ export function Workspace() {
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "לא ניתן להשלים את הפעולה");
+      if (action.action === "draft") window.scrollTo(0, 0);
       return false;
     } finally {
       setBusy(false);
@@ -171,6 +177,7 @@ export function Workspace() {
               : "העסק שלך · סביבת ניסוי"}
           </p>
           <button
+            disabled={busy}
             onClick={() => {
               localStorage.removeItem("bottomline-workspace");
               setWorkspace(null);
